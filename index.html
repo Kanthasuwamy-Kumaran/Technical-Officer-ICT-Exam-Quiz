@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0F1117;--bg2:#1A1D2E;--bg3:#252840;--bg4:#2E3250;
+    --accent:#6C63FF;--accent2:#FF6584;--accent3:#43D9AD;--accent4:#FFB347;
+    --text:#E8EAFF;--text2:#9DA3C8;--text3:#6B728E;
+    --border:#2E3250;--card:#1E2136;
+    --hw:#FF6B6B;--sw:#4ECDC4;--nw:#45B7D1;--cyw:#96CEB4;--dw:#FFEAA7;--clw:#DDA0DD;--dbw:#F0A500;--wbw:#87CEEB;--gw:#98FB98;
+  }
+  body{font-family:'Noto Sans Tamil','Noto Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+  
+  #app{max-width:900px;margin:0 auto;padding:16px}
+  
+  .header{text-align:center;padding:24px 0 16px;border-bottom:1px solid var(--border);margin-bottom:20px}
+  .header h1{font-size:22px;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px}
+  .header p{font-size:12px;color:var(--text2)}
+  
+  .stats-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 12px;flex:1;min-width:80px;text-align:center}
+  .stat-val{font-size:18px;font-weight:700;color:var(--accent)}
+  .stat-lbl{font-size:10px;color:var(--text2);margin-top:2px}
+  
+  .screen{display:none}
+  .screen.active{display:block}
+  
+  /* HOME SCREEN */
+  .welcome-title{font-size:18px;font-weight:600;text-align:center;margin-bottom:8px;color:var(--accent3)}
+  .welcome-sub{font-size:12px;color:var(--text2);text-align:center;margin-bottom:20px}
+  
+  .subject-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:20px}
+  .subj-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 12px;cursor:pointer;transition:all 0.2s;text-align:center;position:relative;overflow:hidden}
+  .subj-card:hover{transform:translateY(-2px);border-color:var(--accent)}
+  .subj-card.selected{border-color:var(--accent);background:var(--bg3)}
+  .subj-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+  .subj-card[data-color="hw"]::before{background:var(--hw)}
+  .subj-card[data-color="sw"]::before{background:var(--sw)}
+  .subj-card[data-color="nw"]::before{background:var(--nw)}
+  .subj-card[data-color="cyw"]::before{background:var(--cyw)}
+  .subj-card[data-color="dw"]::before{background:var(--dw)}
+  .subj-card[data-color="clw"]::before{background:var(--clw)}
+  .subj-card[data-color="dbw"]::before{background:var(--dbw)}
+  .subj-card[data-color="wbw"]::before{background:var(--wbw)}
+  .subj-card[data-color="gw"]::before{background:var(--gw)}
+  .subj-icon{font-size:24px;margin-bottom:6px}
+  .subj-name{font-size:11px;font-weight:600;color:var(--text);margin-bottom:2px}
+  .subj-count{font-size:10px;color:var(--text2)}
+  .subj-check{position:absolute;top:6px;right:6px;background:var(--accent);border-radius:50%;width:16px;height:16px;display:none;align-items:center;justify-content:center;font-size:10px}
+  .subj-card.selected .subj-check{display:flex}
+  
+  .quiz-options{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px}
+  .quiz-options h3{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:12px}
+  .opt-row{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+  .opt-lbl{font-size:12px;color:var(--text2);min-width:80px}
+  .opt-btn{padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:11px;cursor:pointer;transition:all 0.15s;font-family:inherit}
+  .opt-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .opt-btn.active{background:var(--accent);border-color:var(--accent);color:white}
+  
+  .start-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--accent),#8B5CF6);border:none;border-radius:12px;color:white;font-size:16px;font-weight:700;cursor:pointer;transition:opacity 0.2s;font-family:inherit}
+  .start-btn:hover{opacity:0.9}
+  
+  /* QUIZ SCREEN */
+  .quiz-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .q-progress-wrap{flex:1;background:var(--bg3);border-radius:20px;height:6px;margin:0 12px;overflow:hidden}
+  .q-progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:20px;transition:width 0.3s}
+  .q-num{font-size:12px;color:var(--text2);white-space:nowrap}
+  .q-subject-badge{font-size:10px;padding:3px 8px;border-radius:20px;background:var(--bg3);color:var(--text2);border:1px solid var(--border);white-space:nowrap}
+  
+  .timer-ring{position:relative;display:flex;align-items:center;justify-content:center}
+  .timer-text{font-size:13px;font-weight:700;color:var(--text)}
+  .timer-text.urgent{color:var(--accent2)}
+  
+  .question-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px}
+  .q-badge{font-size:10px;color:var(--text3);margin-bottom:8px}
+  .q-text{font-size:14px;line-height:1.7;font-weight:500;color:var(--text)}
+  
+  .options-list{display:flex;flex-direction:column;gap:8px}
+  .opt-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 16px;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;gap:10px}
+  .opt-item:hover{border-color:var(--accent);background:var(--bg3)}
+  .opt-item.selected{border-color:var(--accent);background:var(--bg3)}
+  .opt-item.correct{border-color:var(--accent3);background:rgba(67,217,173,0.1)}
+  .opt-item.wrong{border-color:var(--accent2);background:rgba(255,101,132,0.1)}
+  .opt-letter{width:24px;height:24px;border-radius:6px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+  .opt-item.correct .opt-letter{background:var(--accent3);color:#000}
+  .opt-item.wrong .opt-letter{background:var(--accent2);color:#000}
+  .opt-item.selected:not(.correct):not(.wrong) .opt-letter{background:var(--accent);color:#fff}
+  .opt-text{font-size:13px;color:var(--text);line-height:1.5}
+  
+  .explanation{background:var(--bg3);border:1px solid var(--accent3);border-radius:10px;padding:12px;margin-top:10px;font-size:12px;color:var(--text2);line-height:1.6;display:none}
+  .explanation.show{display:block}
+  .expl-title{font-size:11px;font-weight:700;color:var(--accent3);margin-bottom:4px}
+  
+  .quiz-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+  .btn-skip{padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text2);font-size:12px;cursor:pointer;font-family:inherit}
+  .btn-next{padding:8px 20px;border-radius:8px;border:none;background:var(--accent);color:white;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;display:none}
+  .btn-next.show{display:block}
+  
+  /* RESULT SCREEN */
+  .result-circle{width:120px;height:120px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 16px;border:4px solid var(--accent)}
+  .result-pct{font-size:28px;font-weight:700;color:var(--accent)}
+  .result-lbl{font-size:10px;color:var(--text2)}
+  .result-grade{font-size:18px;font-weight:700;text-align:center;margin-bottom:4px}
+  .result-msg{font-size:13px;color:var(--text2);text-align:center;margin-bottom:20px}
+  
+  .result-breakdown{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
+  .rb-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+  .rb-val{font-size:20px;font-weight:700;margin-bottom:2px}
+  .rb-lbl{font-size:10px;color:var(--text2)}
+  
+  .subject-results{margin-bottom:16px}
+  .sr-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .sr-name{font-size:11px;color:var(--text2);width:120px;flex-shrink:0}
+  .sr-bar-wrap{flex:1;background:var(--bg3);border-radius:20px;height:6px;overflow:hidden}
+  .sr-bar-fill{height:100%;border-radius:20px;background:var(--accent3)}
+  .sr-score{font-size:11px;color:var(--text);width:40px;text-align:right}
+  
+  .result-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn-restart{flex:1;padding:12px;border-radius:10px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+  .btn-home{flex:1;padding:12px;border-radius:10px;border:none;background:var(--accent);color:white;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+
+  .all-btn{padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:11px;cursor:pointer;font-family:inherit;margin-left:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h1>🎓 ICT தொழில்நுட்ப அதிகாரி தேர்வு</h1>
+    <p>வவுனியா பல்கலைக்கழகம் | Grade III | 15 மே 2025</p>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <div id="screen-home" class="screen active">
+    <div class="stats-bar" id="overall-stats" style="display:none">
+      <div class="stat"><div class="stat-val" id="os-total">0</div><div class="stat-lbl">மொத்த கேள்விகள்</div></div>
+      <div class="stat"><div class="stat-val" id="os-correct" style="color:var(--accent3)">0</div><div class="stat-lbl">சரியான</div></div>
+      <div class="stat"><div class="stat-val" id="os-pct" style="color:var(--accent4)">0%</div><div class="stat-lbl">சதவீதம்</div></div>
+    </div>
+    
+    <div class="welcome-title">பாடத்தை தேர்ந்தெடுக்கவும்</div>
+    <div class="welcome-sub">ஒன்று அல்லது அதிகமான பாடங்களை தேர்ந்தெடுத்து தேர்வை தொடங்கவும்</div>
+    
+    <div class="subject-grid" id="subject-grid"></div>
+    
+    <div class="quiz-options">
+      <h3>தேர்வு அமைப்புகள்</h3>
+      <div class="opt-row">
+        <span class="opt-lbl">கேள்விகள்:</span>
+        <button class="opt-btn active" data-opt="count" data-val="10">10</button>
+        <button class="opt-btn" data-opt="count" data-val="20">20</button>
+        <button class="opt-btn" data-opt="count" data-val="30">30</button>
+        <button class="opt-btn" data-opt="count" data-val="50">50</button>
+        <button class="opt-btn" data-opt="count" data-val="all">அனைத்தும்</button>
+      </div>
+      <div class="opt-row">
+        <span class="opt-lbl">கஷ்டமான:</span>
+        <button class="opt-btn active" data-opt="diff" data-val="all">அனைத்தும்</button>
+        <button class="opt-btn" data-opt="diff" data-val="easy">எளிதான</button>
+        <button class="opt-btn" data-opt="diff" data-val="medium">நடுத்தரம்</button>
+        <button class="opt-btn" data-opt="diff" data-val="hard">கடினமான</button>
+      </div>
+      <div class="opt-row">
+        <span class="opt-lbl">நேரம்:</span>
+        <button class="opt-btn" data-opt="timer" data-val="0">இல்லை</button>
+        <button class="opt-btn active" data-opt="timer" data-val="30">30 வி</button>
+        <button class="opt-btn" data-opt="timer" data-val="60">60 வி</button>
+        <button class="opt-btn" data-opt="timer" data-val="90">90 வி</button>
+      </div>
+    </div>
+    
+    <button class="start-btn" id="start-btn" onclick="startQuiz()">🚀 தேர்வை தொடங்கவும்</button>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div id="screen-quiz" class="screen">
+    <div class="quiz-header">
+      <span class="q-subject-badge" id="q-subject-badge">-</span>
+      <div class="q-progress-wrap"><div class="q-progress-fill" id="q-progress"></div></div>
+      <span class="q-num" id="q-num">1/10</span>
+      <span class="timer-text" id="timer-display" style="margin-left:8px">⏱ 30</span>
+    </div>
+    
+    <div class="question-card">
+      <div class="q-badge" id="q-badge">நடுத்தரம்</div>
+      <div class="q-text" id="q-text">கேள்வி ஏற்றுகிறது...</div>
+    </div>
+    
+    <div class="options-list" id="options-list"></div>
+    <div class="explanation" id="explanation">
+      <div class="expl-title">💡 விளக்கம்</div>
+      <div id="expl-text"></div>
+    </div>
+    
+    <div class="quiz-actions">
+      <button class="btn-skip" onclick="skipQuestion()">தவிர்க்கவும்</button>
+      <button class="btn-next" id="btn-next" onclick="nextQuestion()">அடுத்து →</button>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="screen-result" class="screen">
+    <div class="result-circle" id="result-circle">
+      <div class="result-pct" id="result-pct">0%</div>
+      <div class="result-lbl">மதிப்பெண்</div>
+    </div>
+    <div class="result-grade" id="result-grade">நல்லது!</div>
+    <div class="result-msg" id="result-msg"></div>
+    <div class="result-breakdown">
+      <div class="rb-card"><div class="rb-val" style="color:var(--accent3)" id="rb-correct">0</div><div class="rb-lbl">சரியான</div></div>
+      <div class="rb-card"><div class="rb-val" style="color:var(--accent2)" id="rb-wrong">0</div><div class="rb-lbl">தவறான</div></div>
+      <div class="rb-card"><div class="rb-val" style="color:var(--text2)" id="rb-skip">0</div><div class="rb-lbl">தவிர்த்தது</div></div>
+    </div>
+    <div class="subject-results" id="subject-results"></div>
+    <div class="result-actions">
+      <button class="btn-restart" onclick="restartQuiz()">🔄 மீண்டும் முயற்சி</button>
+      <button class="btn-home" onclick="goHome()">🏠 முகப்பு</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUBJECTS = [
+  {id:'hw',name:'வன்பொருள்',icon:'🖥️',color:'hw',tamil:'Computer Hardware & Troubleshooting'},
+  {id:'sw',name:'மென்பொருள்',icon:'💿',color:'sw',tamil:'Software & Office Applications'},
+  {id:'nw',name:'வலைப்பின்னல்',icon:'🌐',color:'nw',tamil:'Networking, IPv4 & IPv6'},
+  {id:'cy',name:'இணையப் பாதுகாப்பு',icon:'🔒',color:'cyw',tamil:'Cyber Security'},
+  {id:'cl',name:'மேகக்கணிப்பு',icon:'☁️',color:'clw',tamil:'Cloud Computing'},
+  {id:'db',name:'தரவுத்தளம்',icon:'🗄️',color:'dbw',tamil:'Database Management'},
+  {id:'wb',name:'இணையம்',icon:'🌍',color:'wbw',tamil:'Web & Internet'},
+  {id:'gv',name:'அரசாங்க ICT',icon:'🏛️',color:'gw',tamil:'Government ICT'},
+  {id:'pr',name:'நடைமுறை',icon:'⚙️',color:'hw',tamil:'Practical Questions'}
+];
+
+const ALL_QUESTIONS = [
+// ===================== HARDWARE (hw) =====================
+{s:'hw',d:'easy',q:'கணினியின் மூளை என அழைக்கப்படுவது எது?',o:['RAM','CPU','GPU','HDD'],a:0,e:'CPU (Central Processing Unit) கணினியின் அனைத்து கணக்கீடுகளையும் செய்வதால் மூளை என்று அழைக்கப்படுகிறது.'},
+{s:'hw',d:'easy',q:'ROM என்பதன் விரிவாக்கம் என்ன?',o:['Read Only Memory','Random Output Memory','Read Output Module','Rapid Overwrite Memory'],a:0,e:'ROM - Read Only Memory. இது நிரந்தரமான தகவல்களை சேமிக்கிறது.'},
+{s:'hw',d:'easy',q:'RAM என்பதன் விரிவாக்கம் என்ன?',o:['Read Access Memory','Random Access Memory','Rapid Action Module','Read All Memory'],a:1,e:'RAM - Random Access Memory. இது தற்காலிக தகவல்களை சேமிக்கும் நினைவகம்.'},
+{s:'hw',d:'easy',q:'1 GB = எத்தனை MB?',o:['512 MB','1024 MB','2048 MB','256 MB'],a:1,e:'1 GB = 1024 MB. கணினி அளவீடு binary system இல் இயங்குவதால் 1024 அடிப்படையாக கொள்ளப்படுகிறது.'},
+{s:'hw',d:'easy',q:'USB என்பதன் விரிவாக்கம் என்ன?',o:['Universal Serial Bus','Unique System Bus','Universal System Board','Unified Serial Bus'],a:0,e:'USB - Universal Serial Bus. இது கணினியுடன் சாதனங்களை இணைக்கும் தொழில்நுட்பம்.'},
+{s:'hw',d:'easy',q:'Monitor என்பது எந்த வகையான சாதனம்?',o:['Input','Output','Storage','Processing'],a:1,e:'Monitor ஒரு Output சாதனம். இது பயனருக்கு தகவல்களை காட்சிப்படுத்துகிறது.'},
+{s:'hw',d:'easy',q:'Keyboard என்பது எந்த வகையான சாதனம்?',o:['Input','Output','Storage','Processing'],a:0,e:'Keyboard ஒரு Input சாதனம். பயனர் இதன் மூலம் கணினிக்கு தகவல் உள்ளிடுகிறார்.'},
+{s:'hw',d:'easy',q:'SSD என்பதன் விரிவாக்கம் என்ன?',o:['Solid State Drive','Super Speed Disk','System Storage Device','Solid System Disk'],a:0,e:'SSD - Solid State Drive. இது HDD ஐ விட வேகமாக இயங்கும் சேமிப்பு சாதனம்.'},
+{s:'hw',d:'medium',q:'POST என்பதன் விரிவாக்கம் என்ன?',o:['Power On Self Test','Processing Output System Test','Primary Output Start Test','Power Output Self Test'],a:0,e:'POST - Power On Self Test. கணினி இயங்கத் தொடங்கும் போது hardware சரிபார்க்கும் செயல்முறை.'},
+{s:'hw',d:'medium',q:'BIOS என்பதன் விரிவாக்கம் என்ன?',o:['Basic Input Output System','Binary Input Output Software','Basic Internal Operating System','Binary Integrated Operating System'],a:0,e:'BIOS - Basic Input Output System. கணினி இயங்கத் தொடங்கும் போது முதலில் இயங்கும் firmware.'},
+{s:'hw',d:'medium',q:'CPU cooling fan செயல்படாத போது என்ன நடக்கும்?',o:['கணினி விரைவாக இயங்கும்','Processor வெப்பமாகி shutdown ஆகும்','RAM damage ஆகும்','Monitor பழுதாகும்'],a:1,e:'CPU cooling fan இல்லாமல் processor அதிக வெப்பமடைந்து thermal shutdown ஆகும் அல்லது permanent damage ஆகும்.'},
+{s:'hw',d:'medium',q:'Motherboard CMOS battery இன் பணி என்ன?',o:['CPU ஐ இயக்குவது','BIOS settings ஐ சேமிப்பது','RAM ஐ charge செய்வது','HDD ஐ இயக்குவது'],a:1,e:'CMOS battery கணினி off ஆன போது BIOS settings, date/time போன்ற தகவல்களை சேமிக்கிறது.'},
+{s:'hw',d:'medium',q:'Blue Screen of Death (BSOD) எந்த OS இல் வரும்?',o:['macOS','Linux','Windows','Android'],a:2,e:'BSOD Windows operating system இல் மட்டும் வரும். இது critical system error ஐ குறிக்கிறது.'},
+{s:'hw',d:'medium',q:'DDR4 RAM இல் DDR என்பதன் விரிவாக்கம்?',o:['Double Data Rate','Dual Drive Register','Dynamic Data Read','Direct Data Ram'],a:0,e:'DDR - Double Data Rate. ஒவ்வொரு clock cycle இலும் இரண்டு data transfers நடைபெறும்.'},
+{s:'hw',d:'medium',q:'கணினி beep sound எந்த பிழையை குறிக்கிறது?',o:['Software error','Hardware error during POST','Network error','Printer error'],a:1,e:'BIOS POST ல் hardware பிரச்சனை இருக்கும்போது beep codes மூலம் error சுட்டிக்காட்டுகிறது.'},
+{s:'hw',d:'medium',q:'PCIe slot எதற்கு பயன்படுகிறது?',o:['RAM சேர்க்க','Graphics card இணைக்க','HDD இணைக்க','USB இணைக்க'],a:1,e:'PCIe (Peripheral Component Interconnect Express) slot முதன்மையாக Graphics card இணைக்கப் பயன்படுகிறது.'},
+{s:'hw',d:'medium',q:'UPS என்பதன் விரிவாக்கம் என்ன?',o:['Universal Power Supply','Uninterruptible Power Supply','Unified Power System','Ultra Power Supply'],a:1,e:'UPS - Uninterruptible Power Supply. திடீர் மின்சாரம் தடைப்படும் போது கணினியை பாதுகாக்கிறது.'},
+{s:'hw',d:'hard',q:'RAID 5 க்கு குறைந்தது எத்தனை drives தேவை?',o:['2','3','4','5'],a:1,e:'RAID 5 க்கு குறைந்தது 3 drives தேவை. இது striping with parity முறையை பயன்படுத்துகிறது.'},
+{s:'hw',d:'hard',q:'CPU cache memory யின் வரிசை L1, L2, L3 இல் எது மிக வேகமானது?',o:['L3','L2','L1','மூன்றும் சமம்'],a:2,e:'L1 cache CPU ஐ நெருங்கியிருப்பதால் மிக வேகமானது. L1 > L2 > L3 வேக வரிசை.'},
+{s:'hw',d:'hard',q:'Hyper-Threading technology எந்த company உருவாக்கியது?',o:['AMD','Intel','Qualcomm','ARM'],a:1,e:'Intel Hyper-Threading technology உருவாக்கியது. ஒரு physical core ஐ இரண்டு logical cores போல் செயல்பட வைக்கிறது.'},
+{s:'hw',d:'hard',q:'Thermal paste ஏன் CPU இல் பயன்படுத்தப்படுகிறது?',o:['CPU ஐ பளிச்செனக்க','CPU க்கும் cooler க்கும் இடையே வெப்பத்தை சீராக கடத்த','CPU ஐ moisture ல் இருந்து பாதுகாக்க','Clock speed அதிகரிக்க'],a:1,e:'Thermal paste CPU chip க்கும் heat sink க்கும் இடையே air gaps நிரப்பி வெப்பம் சீராக கடத்தப்பட உதவுகிறது.'},
+{s:'hw',d:'hard',q:'NVMe என்பதன் விரிவாக்கம் என்ன?',o:['Non-Volatile Memory Express','New Virtual Memory Extension','Network Volume Manager Express','None of the above'],a:0,e:'NVMe - Non-Volatile Memory Express. PCIe interface வழியாக SSD ஐ இயக்கும் protocol. SATA ஐ விட மிகவும் வேகமானது.'},
+{s:'hw',d:'hard',q:'ECC RAM எதற்கு பயன்படுகிறது?',o:['Gaming performance அதிகரிக்க','Memory errors கண்டுபிடித்து சரி செய்ய','RAM வேகம் அதிகரிக்க','Power consumption குறைக்க'],a:1,e:'ECC - Error Correcting Code. Server கணினிகளில் பயன்படுகிறது. Memory errors தானாக கண்டுபிடித்து சரி செய்கிறது.'},
+{s:'hw',d:'hard',q:'கணினி திடீரென்று restart ஆனால் முதலில் என்ன சரிபார்க்க வேண்டும்?',o:['Software updates','Temperature, RAM, PSU','Network connection','Printer driver'],a:1,e:'திடீர் restart ஐ temperature overheating, faulty RAM, insufficient PSU power, hardware conflicts ஆகியவற்றால் நடக்கலாம்.'},
+{s:'hw',d:'medium',q:'Display Port, HDMI, VGA இல் எது analog signal மட்டும் அனுப்பும்?',o:['Display Port','HDMI','VGA','எதுவும் இல்லை'],a:2,e:'VGA (Video Graphics Array) analog signal மட்டும் அனுப்பும். HDMI மற்றும் Display Port digital signals அனுப்பும்.'},
+
+// ===================== SOFTWARE (sw) =====================
+{s:'sw',d:'easy',q:'Microsoft Word இல் Bold shortcut என்ன?',o:['Ctrl+B','Ctrl+U','Ctrl+I','Ctrl+T'],a:0,e:'Ctrl+B - Bold. Ctrl+U - Underline. Ctrl+I - Italic. இவை Microsoft Office இல் அடிப்படை formatting shortcuts.'},
+{s:'sw',d:'easy',q:'Microsoft Excel இல் sum formula என்ன?',o:['=ADD()','=SUM()','=TOTAL()','=PLUS()'],a:1,e:'Excel இல் =SUM(A1:A10) போன்று பயன்படுத்தப்படும். இது கொடுக்கப்பட்ட cells இன் கூட்டுத்தொகை தரும்.'},
+{s:'sw',d:'easy',q:'PowerPoint இல் புதிய presentation தொடங்க shortcut?',o:['Ctrl+O','Ctrl+N','Ctrl+P','Ctrl+S'],a:1,e:'Ctrl+N - New file/presentation. Microsoft Office தொகுப்பில் Ctrl+N புதிய document/presentation திறக்கும்.'},
+{s:'sw',d:'easy',q:'கோப்பை சேமிக்க keyboard shortcut என்ன?',o:['Ctrl+C','Ctrl+V','Ctrl+S','Ctrl+X'],a:2,e:'Ctrl+S - Save. கிட்டத்தட்ட அனைத்து applications இலும் இந்த shortcut கோப்பை சேமிக்கும்.'},
+{s:'sw',d:'easy',q:'Copy செய்வதற்கான shortcut?',o:['Ctrl+V','Ctrl+C','Ctrl+X','Ctrl+Z'],a:1,e:'Ctrl+C - Copy. Ctrl+V - Paste. Ctrl+X - Cut. Ctrl+Z - Undo. இவை universal shortcuts.'},
+{s:'sw',d:'easy',q:'Windows Task Manager திறக்க?',o:['Ctrl+Alt+Del','Ctrl+Shift+Esc','இரண்டும் சரி','Alt+F4'],a:2,e:'Ctrl+Alt+Del திரையில் Task Manager option வரும். Ctrl+Shift+Esc நேரடியாக Task Manager திறக்கும். இரண்டும் சரி.'},
+{s:'sw',d:'easy',q:'PDF என்பதன் விரிவாக்கம் என்ன?',o:['Portable Document Format','Printed Data File','Personal Document Folder','Portable Data Function'],a:0,e:'PDF - Portable Document Format. Adobe Systems உருவாக்கியது. எந்த device இலும் ஒரே மாதிரி தோற்றமளிக்கும்.'},
+{s:'sw',d:'medium',q:'VLOOKUP function Excel இல் எதற்கு பயன்படுகிறது?',o:['Cells கூட்ட','Table இல் மதிப்பை தேட','Chart உருவாக்க','Cell format மாற்ற'],a:1,e:'VLOOKUP - Vertical Lookup. ஒரு table இன் first column இல் value தேடி அதே row இல் உள்ள மற்ற column value திரும்பப்பெற பயன்படுகிறது.'},
+{s:'sw',d:'medium',q:'Windows Registry editor திறக்கும் command?',o:['regedit','msconfig','devmgmt','compmgmt'],a:0,e:'Run dialog (Win+R) இல் regedit type செய்து Windows Registry editor திறக்கலாம். System settings edit செய்ய பயன்படுகிறது.'},
+{s:'sw',d:'medium',q:'Word document இல் mail merge எதற்கு பயன்படுகிறது?',o:['Documents print செய்ய','Multiple personalized documents உருவாக்க','Text translate செய்ய','Images insert செய்ய'],a:1,e:'Mail merge ஒரு template document உடன் data source இணைத்து பல personalized documents (கடிதங்கள், envelopes) உருவாக்கிறது.'},
+{s:'sw',d:'medium',q:'Linux கட்டளையில் ls என்பது என்ன செய்யும்?',o:['Log out செய்யும்','Files list செய்யும்','System restart செய்யும்','File delete செய்யும்'],a:1,e:'ls command current directory இல் உள்ள files மற்றும் folders list செய்யும். Windows இல் dir command இதற்கு சமம்.'},
+{s:'sw',d:'medium',q:'Excel இல் absolute reference குறியீடு எது?',o:['#','@','$','&'],a:2,e:'$ symbol absolute reference உருவாக்குகிறது. $A$1 என்பது row மற்றும் column இரண்டும் fix ஆனது. Formula copy செய்யும்போது மாறாது.'},
+{s:'sw',d:'medium',q:'Operating System இன் முக்கிய பணி என்ன?',o:['Internet browsing','Hardware மற்றும் Software இடையே மேலாண்மை','Antivirus scanning','Email அனுப்புவது'],a:1,e:'OS hardware resources manage செய்கிறது, software applications இயங்க platform வழங்குகிறது, user interface வழங்குகிறது.'},
+{s:'sw',d:'hard',q:'Windows Event Viewer எதற்கு பயன்படுகிறது?',o:['System events மற்றும் error logs பார்க்க','Video play செய்ய','Internet browse செய்ய','Files organize செய்ய'],a:0,e:'Event Viewer system errors, warnings, information logs பார்க்கப் பயன்படுகிறது. troubleshooting க்கு மிகவும் பயனுள்ளது.'},
+{s:'sw',d:'hard',q:'Linux இல் chmod 755 என்பது என்ன அர்த்தம்?',o:['Owner: read only','Owner: rwx, Group: rx, Others: rx','All users full access','No access to anyone'],a:1,e:'chmod 755: 7=rwx (owner), 5=rx (group), 5=rx (others). r=read(4), w=write(2), x=execute(1).'},
+{s:'sw',d:'hard',q:'DLL என்பதன் விரிவாக்கம் என்ன?',o:['Dynamic Link Library','Data Load Library','Digital Library Link','Drive Load Library'],a:0,e:'DLL - Dynamic Link Library. Windows இல் programs பகிர்ந்து பயன்படுத்தும் code library files. Missing DLL errors program crash ஆக்கும்.'},
+{s:'sw',d:'hard',q:'Linux இல் root user UID என்ன?',o:['1','0','999','100'],a:1,e:'Linux இல் root user UID 0. இது system இல் highest privilege கொண்ட user. sudo command மூலம் root access பெறலாம்.'},
+{s:'sw',d:'medium',q:'MS Word இல் Table of Contents insert செய்ய எந்த menu?',o:['Insert','References','View','Page Layout'],a:1,e:'References tab > Table of Contents மூலம் automatic table of contents insert செய்யலாம். Heading styles பயன்படுத்தியிருக்க வேண்டும்.'},
+{s:'sw',d:'medium',q:'Windows Defender என்பது என்ன?',o:['File manager','Built-in antivirus/antimalware','Video player','Text editor'],a:1,e:'Windows Defender Microsoft இன் built-in antivirus மற்றும் antimalware software. Windows 8 முதல் default ஆக include ஆகிறது.'},
+{s:'sw',d:'easy',q:'Recycle Bin இல் உள்ள file permanently delete செய்ய?',o:['Delete key','Shift+Delete','Ctrl+Delete','Alt+Delete'],a:1,e:'Shift+Delete நேரடியாக permanently delete செய்யும், Recycle Bin போகாது. சாதாரண Delete key Recycle Bin க்கு அனுப்பும்.'},
+{s:'sw',d:'medium',q:'Excel இல் IF function syntax என்ன?',o:['=IF(value,then,else)','=IF(condition,value_if_true,value_if_false)','=IF(true,false)','=IF(check)'],a:1,e:'=IF(condition,value_if_true,value_if_false). Example: =IF(A1>10,"Pass","Fail"). Condition true ஆனால் முதல் value, false ஆனால் இரண்டாம் value.'},
+{s:'sw',d:'hard',q:'Virtual Machine என்பது என்ன?',o:['Physical computer','Software ஆல் உருவாக்கப்பட்ட virtual computer','Network device','Storage device'],a:1,e:'Virtual Machine (VM) software ஆல் உருவாக்கப்பட்ட virtual computer. ஒரே physical machine இல் multiple OS இயக்கலாம். VMware, VirtualBox பிரபலமான tools.'},
+{s:'sw',d:'hard',q:'Linux crontab எதற்கு பயன்படுகிறது?',o:['File editing','Scheduled tasks set செய்ய','Network configure செய்ய','User management'],a:1,e:'crontab Linux இல் scheduled tasks (cron jobs) set செய்ய பயன்படுகிறது. குறிப்பிட்ட நேரம் அல்லது interval இல் scripts தானாக இயக்கலாம்.'},
+{s:'sw',d:'easy',q:'Microsoft Office இல் .xlsx file format எந்த application க்கு சொந்தமானது?',o:['Word','Excel','PowerPoint','Access'],a:1,e:'.xlsx Microsoft Excel இன் default file format. x என்பது XML based format என்பதை குறிக்கிறது.'},
+
+// ===================== NETWORKING (nw) =====================
+{s:'nw',d:'easy',q:'IP என்பதன் விரிவாக்கம் என்ன?',o:['Internet Protocol','Internal Process','Integrated Port','Internet Port'],a:0,e:'IP - Internet Protocol. Network இல் devices அடையாளப்படுத்தவும் data routing செய்யவும் பயன்படுகிறது.'},
+{s:'nw',d:'easy',q:'TCP என்பதன் விரிவாக்கம் என்ன?',o:['Transmission Control Protocol','Transfer Connection Protocol','Terminal Control Process','Transmit Communication Protocol'],a:0,e:'TCP - Transmission Control Protocol. Reliable, connection-oriented data transmission வழங்குகிறது.'},
+{s:'nw',d:'easy',q:'HTTP port number என்ன?',o:['21','25','80','443'],a:2,e:'HTTP port 80. HTTPS port 443. FTP port 21. SMTP port 25. இவை standard port numbers.'},
+{s:'nw',d:'easy',q:'HTTPS இல் S என்பது என்ன குறிக்கிறது?',o:['Speed','Secure','Server','Static'],a:1,e:'HTTPS - HyperText Transfer Protocol Secure. SSL/TLS encryption மூலம் data secure ஆக கடத்தப்படுகிறது.'},
+{s:'nw',d:'easy',q:'IPv4 address எத்தனை bits?',o:['16 bits','32 bits','64 bits','128 bits'],a:1,e:'IPv4 address 32 bits. இது 4 octets ஆக எழுதப்படும் (e.g., 192.168.1.1). ஒவ்வொரு octet 8 bits.'},
+{s:'nw',d:'easy',q:'IPv6 address எத்தனை bits?',o:['32 bits','64 bits','128 bits','256 bits'],a:2,e:'IPv6 address 128 bits. இது hexadecimal இல் எழுதப்படும் (e.g., 2001:0db8:85a3::8a2e:0370:7334).'},
+{s:'nw',d:'easy',q:'DNS என்பதன் விரிவாக்கம் என்ன?',o:['Domain Name System','Digital Network Service','Direct Name Server','Domain Network Security'],a:0,e:'DNS - Domain Name System. www.google.com போன்ற domain names ஐ IP addresses ஆக மாற்றுகிறது.'},
+{s:'nw',d:'easy',q:'Default gateway என்பது என்ன?',o:['DNS server','Router IP address','Firewall','Switch'],a:1,e:'Default gateway என்பது local network இல் இருந்து internet அல்லது மற்ற networks க்கு போகும் router இன் IP address.'},
+{s:'nw',d:'medium',q:'Subnet mask 255.255.255.0 எந்த class network ஐ குறிக்கிறது?',o:['Class A','Class B','Class C','Class D'],a:2,e:'255.255.255.0 subnet mask Class C network. /24 prefix length. 254 usable host addresses வழங்குகிறது.'},
+{s:'nw',d:'medium',q:'DHCP என்பதன் விரிவாக்கம் என்ன?',o:['Dynamic Host Configuration Protocol','Direct Host Control Protocol','Digital High Connection Protocol','Domain Host Configuration Process'],a:0,e:'DHCP - Dynamic Host Configuration Protocol. Network devices க்கு automatically IP address, subnet mask, gateway, DNS assign செய்கிறது.'},
+{s:'nw',d:'medium',q:'OSI model இல் எத்தனை layers உள்ளன?',o:['5','6','7','8'],a:2,e:'OSI model 7 layers: Physical, Data Link, Network, Transport, Session, Presentation, Application. "Please Do Not Throw Sausage Pizza Away" மனப்பாடம்.'},
+{s:'nw',d:'medium',q:'Router மற்றும் Switch இடையே முக்கிய வேறுபாடு என்ன?',o:['Router விலை அதிகம்','Router different networks connect செய்யும், Switch same network devices connect செய்யும்','Switch wireless ஆகும்','Router மட்டும் firewall கொண்டது'],a:1,e:'Router different networks இடையே routing செய்கிறது. Switch ஒரே network இல் உள்ள devices ஐ connect செய்கிறது.'},
+{s:'nw',d:'medium',q:'192.168.x.x என்பது எந்த வகை IP?',o:['Public IP','Private IP','Loopback IP','Multicast IP'],a:1,e:'192.168.0.0/16 private IP range. 10.0.0.0/8 மற்றும் 172.16.0.0/12 வும் private ranges. Internet இல் route ஆகாது.'},
+{s:'nw',d:'medium',q:'ping command எதற்கு பயன்படுகிறது?',o:['File transfer','Network connectivity test செய்ய','Password change செய்ய','DNS lookup செய்ய'],a:1,e:'ping command network connectivity test செய்கிறது. ICMP Echo Request அனுப்பி Echo Reply வருகிறதா என சரிபார்க்கிறது.'},
+{s:'nw',d:'medium',q:'FTP port number என்ன?',o:['20 மற்றும் 21','22','23','25'],a:0,e:'FTP port 20 (data transfer) மற்றும் 21 (control). SFTP port 22 பயன்படுத்துகிறது.'},
+{s:'nw',d:'medium',q:'NAT என்பதன் விரிவாக்கம் என்ன?',o:['Network Access Technology','Network Address Translation','Network Authentication Tool','None of above'],a:1,e:'NAT - Network Address Translation. Private IP addresses ஐ Public IP ஆக மாற்றுகிறது. IPv4 address shortage நிர்வகிக்க உதவுகிறது.'},
+{s:'nw',d:'hard',q:'IPv6 loopback address என்ன?',o:['127.0.0.1','::1','0.0.0.0','fe80::1'],a:1,e:'IPv6 loopback address ::1 (full form: 0000:0000:0000:0000:0000:0000:0000:0001). IPv4 இல் 127.0.0.1 loopback.'},
+{s:'nw',d:'hard',q:'CIDR notation /24 என்பது எத்தனை host addresses வழங்கும்?',o:['254','256','255','128'],a:0,e:'/24 = 256 total addresses - 2 (network + broadcast) = 254 usable host addresses. Subnet mask: 255.255.255.0.'},
+{s:'nw',d:'hard',q:'OSPF என்பதன் விரிவாக்கம் என்ன?',o:['Open System Path Finding','Open Shortest Path First','Optimal System Protocol Framework','Open Static Path First'],a:1,e:'OSPF - Open Shortest Path First. Link-state routing protocol. Large networks இல் dynamic routing க்கு பயன்படுகிறது.'},
+{s:'nw',d:'hard',q:'VPN என்பதன் விரிவாக்கம் என்ன?',o:['Virtual Private Network','Virtual Public Node','Verified Private Network','Virtual Protocol Network'],a:0,e:'VPN - Virtual Private Network. Public internet வழியாக private, encrypted tunnel உருவாக்குகிறது. Remote access மற்றும் privacy க்கு பயன்படுகிறது.'},
+{s:'nw',d:'hard',q:'MAC address எத்தனை bits?',o:['32 bits','48 bits','64 bits','128 bits'],a:1,e:'MAC address 48 bits (6 bytes). Hexadecimal இல் XX:XX:XX:XX:XX:XX format. Network interface card க்கு manufacturer assign செய்யும் unique address.'},
+{s:'nw',d:'hard',q:'VLAN என்பதன் நோக்கம் என்ன?',o:['Speed அதிகரிக்க','Physical network ஐ logical segments ஆக பிரிக்க','Wireless connection வழங்க','Internet speed test செய்ய'],a:1,e:'VLAN - Virtual LAN. ஒரே physical switch இல் multiple logical networks உருவாக்க. Security மற்றும் traffic management மேம்படுத்துகிறது.'},
+{s:'nw',d:'hard',q:'TCP 3-way handshake என்பது என்ன?',o:['SYN, SYN-ACK, ACK','ACK, SYN, FIN','SYN, ACK, FIN','RST, SYN, ACK'],a:0,e:'TCP connection establish: 1) Client SYN அனுப்பும் 2) Server SYN-ACK அனுப்பும் 3) Client ACK அனுப்பும். இதன் பின் data transfer தொடங்கும்.'},
+{s:'nw',d:'medium',q:'traceroute / tracert command எதற்கு பயன்படுகிறது?',o:['File download செய்ய','Network path கண்டுபிடிக்க','Password reset செய்ய','DNS flush செய்ய'],a:1,e:'traceroute (Linux) / tracert (Windows) packet எந்தெந்த routers வழியாக செல்கிறது என்று காட்டுகிறது. Network troubleshooting க்கு பயன்படுகிறது.'},
+{s:'nw',d:'medium',q:'Wireless standard 802.11ac எந்த frequency band பயன்படுத்துகிறது?',o:['2.4 GHz மட்டும்','5 GHz மட்டும்','2.4 GHz மற்றும் 5 GHz','6 GHz மட்டும்'],a:1,e:'802.11ac (Wi-Fi 5) முதன்மையாக 5 GHz பயன்படுத்துகிறது. அதிக speed மற்றும் குறைந்த interference. 802.11ax (Wi-Fi 6) இரண்டையும் பயன்படுத்துகிறது.'},
+
+// ===================== CYBER SECURITY (cy) =====================
+{s:'cy',d:'easy',q:'Phishing என்பது என்ன?',o:['Computer virus','Email மூலம் personal information திருடும் முயற்சி','Network attack','Physical theft'],a:1,e:'Phishing போலியான emails, websites மூலம் passwords, credit card numbers போன்ற sensitive information திருட முயற்சிக்கும் cyber attack.'},
+{s:'cy',d:'easy',q:'Firewall என்பது என்ன செய்கிறது?',o:['Internet speed அதிகரிக்கும்','Network traffic monitor மற்றும் control செய்யும்','Files encrypt செய்யும்','Passwords store செய்யும்'],a:1,e:'Firewall network traffic filter செய்கிறது. Unauthorized access தடுக்கிறது. Rules based ஆக traffic allow அல்லது deny செய்கிறது.'},
+{s:'cy',d:'easy',q:'Strong password எதை கொண்டிருக்க வேண்டும்?',o:['பெயர் மட்டும்','8+ characters, uppercase, lowercase, numbers, special chars','Birthday மட்டும்','Dictionary words மட்டும்'],a:1,e:'Strong password: குறைந்தது 8 characters, uppercase (A-Z), lowercase (a-z), numbers (0-9), special characters (!@#$%). Dictionary words தவிர்க்கவும்.'},
+{s:'cy',d:'easy',q:'Antivirus software எதற்கு பயன்படுகிறது?',o:['Internet speed அதிகரிக்க','Malware கண்டுபிடித்து அகற்ற','Files compress செய்ய','Network setup செய்ய'],a:1,e:'Antivirus software viruses, malware, trojans, spyware போன்ற malicious programs கண்டுபிடித்து quarantine அல்லது delete செய்கிறது.'},
+{s:'cy',d:'medium',q:'Ransomware என்பது என்ன?',o:['Network monitoring tool','Files encrypt செய்து பணம் கேட்கும் malware','Password manager','Firewall type'],a:1,e:'Ransomware victim இன் files encrypt செய்து decrypt key க்கு பணம் (ransom) கேட்கும் malicious software. WannaCry பிரசித்தமான ransomware.'},
+{s:'cy',d:'medium',q:'Two-Factor Authentication (2FA) என்பது என்ன?',o:['Two passwords பயன்படுத்துவது','Password + second verification method','Two email accounts','Two firewalls'],a:1,e:'2FA - password + second factor (SMS OTP, authenticator app, biometric). ஒரு factor compromise ஆனாலும் account பாதுகாப்பாக இருக்கும்.'},
+{s:'cy',d:'medium',q:'Social Engineering attack என்பது என்ன?',o:['Software vulnerability exploit','Human psychology manipulate செய்வது','Network attack','Physical attack'],a:1,e:'Social Engineering human psychology பயன்படுத்தி sensitive information திருடும் technique. Phishing, pretexting, baiting இதில் அடங்கும்.'},
+{s:'cy',d:'medium',q:'DDoS என்பதன் விரிவாக்கம் என்ன?',o:['Direct Denial of Service','Distributed Denial of Service','Dynamic Denial of Security','Data Driven Operation System'],a:1,e:'DDoS - Distributed Denial of Service. Multiple systems மூலம் target server ஐ traffic flood செய்து service unavailable ஆக்குகிறது.'},
+{s:'cy',d:'medium',q:'SSL/TLS எதற்கு பயன்படுகிறது?',o:['File compression','Data encryption in transit','Password hashing','Firewall configuration'],a:1,e:'SSL/TLS internet போகும் data encrypt செய்கிறது. HTTPS websites இதை பயன்படுத்துகின்றன. Certificate மூலம் server identity verify செய்கிறது.'},
+{s:'cy',d:'hard',q:'SQL Injection attack என்பது என்ன?',o:['Hardware attack','Database query manipulate செய்வது','Network sniffing','Password cracking'],a:1,e:'SQL Injection web application input fields வழியாக malicious SQL code inject செய்து database manipulate செய்யும் attack. Sanitization மூலம் தடுக்கலாம்.'},
+{s:'cy',d:'hard',q:'Zero-day vulnerability என்பது என்ன?',o:['பழைய software vulnerability','Developer க்கு தெரியாத vulnerability','Fixed vulnerability','Low risk vulnerability'],a:1,e:'Zero-day vulnerability software developer கும் இன்னும் கண்டுபிடிக்கவில்லை அல்லது patch வெளியிடவில்லை. Attackers exploit செய்ய வாய்ப்பு அதிகம்.'},
+{s:'cy',d:'hard',q:'Man-in-the-Middle (MitM) attack என்பது என்ன?',o:['Direct server attack','Attacker இரண்டு parties இடையே intercept செய்வது','Brute force attack','Malware installation'],a:1,e:'MitM attack: attacker இரண்டு communicating parties இடையே நுழைந்து data intercept அல்லது modify செய்கிறார். HTTPS இதை prevent செய்கிறது.'},
+{s:'cy',d:'hard',q:'Penetration Testing என்பது என்ன?',o:['Network speed test','Authorized attack simulation','Password testing','Hardware testing'],a:1,e:'Penetration Testing (Pen Testing) organization permission இல் system vulnerabilities கண்டுபிடிக்க real attacks simulate செய்வது. Ethical hacking என்றும் அழைக்கப்படும்.'},
+{s:'cy',d:'hard',q:'Hash function என்பது என்ன?',o:['Encryption method','One-way data transformation','Two-way encryption','Compression algorithm'],a:1,e:'Hash function data ஐ fixed-size hash value ஆக மாற்றும் one-way function. Password storage க்கு பயன்படுகிறது. MD5, SHA-256 பிரபலமான algorithms.'},
+{s:'cy',d:'medium',q:'CIA Triad in Cybersecurity என்பது என்ன?',o:['Confidentiality, Integrity, Availability','Computer, Internet, Access','Control, Identity, Authentication','None of above'],a:0,e:'CIA Triad: Confidentiality (அனுமதி இல்லாதவர் access இல்லாமை), Integrity (data மாற்றப்படாமை), Availability (authorized users க்கு access இருப்பது). Cybersecurity அடிப்படை கோட்பாடு.'},
+{s:'cy',d:'medium',q:'VPN பயன்படுத்துவதால் என்ன நன்மை?',o:['Internet வேகம் அதிகரிக்கும்','Data encryption மற்றும் IP hide ஆகும்','Battery life அதிகரிக்கும்','Files download வேகம் அதிகரிக்கும்'],a:1,e:'VPN data encrypt செய்கிறது மற்றும் real IP address மறைக்கிறது. Public Wi-Fi இல் பயன்படுத்த பாதுகாப்பானது.'},
+
+// ===================== CLOUD COMPUTING (cl) =====================
+{s:'cl',d:'easy',q:'Cloud Computing என்பது என்ன?',o:['Local servers','Internet வழியாக computing resources வழங்குவது','Physical storage','Offline software'],a:1,e:'Cloud Computing internet வழியாக servers, storage, databases, networking, software என resources on-demand வழங்கும் technology.'},
+{s:'cl',d:'easy',q:'SaaS என்பதன் விரிவாக்கம் என்ன?',o:['Software as a Service','System as a Service','Server as a Service','Storage as a Service'],a:0,e:'SaaS - Software as a Service. Internet வழியாக software access செய்வது. Gmail, Office 365, Google Docs எடுத்துக்காட்டுகள்.'},
+{s:'cl',d:'easy',q:'IaaS என்பதன் விரிவாக்கம் என்ன?',o:['Internet as a Service','Infrastructure as a Service','Integration as a Service','Information as a Service'],a:1,e:'IaaS - Infrastructure as a Service. Virtual machines, storage, networking போன்ற infrastructure rent செய்வது. AWS EC2, Azure VMs எடுத்துக்காட்டுகள்.'},
+{s:'cl',d:'easy',q:'PaaS என்பதன் விரிவாக்கம் என்ன?',o:['Platform as a Service','Process as a Service','Privacy as a Service','Performance as a Service'],a:0,e:'PaaS - Platform as a Service. Developers க்கு application build செய்ய platform வழங்குவது. Google App Engine, Heroku எடுத்துக்காட்டுகள்.'},
+{s:'cl',d:'medium',q:'Public Cloud என்பது என்ன?',o:['Private organization க்கு மட்டும்','Third-party provider மூலம் internet வழியாக everyone க்கு','Government க்கு மட்டும்','Hybrid cloud'],a:1,e:'Public Cloud third-party providers (AWS, Azure, GCP) internet வழியாக பொதுமக்களுக்கு வழங்கும் services. Pay-per-use model.'},
+{s:'cl',d:'medium',q:'Private Cloud என்பது என்ன?',o:['Internet வழியாக பொதுமக்களுக்கு','Single organization க்கு மட்டும் dedicated','Hybrid setup','Community cloud'],a:1,e:'Private Cloud ஒரே organization க்கு dedicated. அதிக control மற்றும் security. Bank, government போன்ற sensitive data organizations பயன்படுத்துகின்றன.'},
+{s:'cl',d:'medium',q:'AWS என்பது எந்த நிறுவனத்தின் cloud platform?',o:['Microsoft','Google','Amazon','IBM'],a:2,e:'AWS - Amazon Web Services. Amazon நிறுவனத்தின் cloud computing platform. உலகில் மிகவும் பிரபலமான cloud provider.'},
+{s:'cl',d:'medium',q:'Cloud storage இன் நன்மை என்ன?',o:['Offline access மட்டும்','Anywhere access, scalable, cost effective','Local access மட்டும்','Fixed storage'],a:1,e:'Cloud storage anywhere access, automatic backup, scalability, pay-as-you-use pricing வழங்குகிறது. Google Drive, OneDrive, Dropbox எடுத்துக்காட்டுகள்.'},
+{s:'cl',d:'hard',q:'Cloud computing இல் scalability என்பது என்ன?',o:['Fixed resources','Demand based resources increase/decrease செய்வது','Manual upgrades','Physical expansion'],a:1,e:'Scalability demand அதிகரிக்கும்போது resources automatically அல்லது easily scale up செய்து, குறையும்போது scale down செய்யும் தன்மை.'},
+{s:'cl',d:'hard',q:'Kubernetes எதற்கு பயன்படுகிறது?',o:['Database management','Container orchestration','Email service','DNS management'],a:1,e:'Kubernetes (K8s) container orchestration platform. Docker containers deploy, scale, manage செய்கிறது. Google உருவாக்கி open-source ஆக்கியது.'},
+{s:'cl',d:'hard',q:'DevOps என்பது என்ன?',o:['Development மட்டும்','Development மற்றும் Operations integrate செய்வது','Operations மட்டும்','Security practice'],a:1,e:'DevOps Development மற்றும் Operations teams ஐ integrate செய்து faster, reliable software delivery enable செய்யும் culture மற்றும் practices.'},
+{s:'cl',d:'medium',q:'Hybrid Cloud என்பது என்ன?',o:['Two public clouds','Public மற்றும் Private cloud combination','Private cloud மட்டும்','Community cloud'],a:1,e:'Hybrid Cloud public cloud மற்றும் private cloud இணைத்து பயன்படுத்துவது. Sensitive data private இல், other workloads public cloud இல் வைக்கலாம்.'},
+
+// ===================== DATABASE (db) =====================
+{s:'db',d:'easy',q:'DBMS என்பதன் விரிவாக்கம் என்ன?',o:['Data Backup Management System','Database Management System','Digital Binary Management System','Data Block Management Software'],a:1,e:'DBMS - Database Management System. Data create, retrieve, update, delete செய்ய மற்றும் database manage செய்ய பயன்படுகிறது.'},
+{s:'db',d:'easy',q:'SQL என்பதன் விரிவாக்கம் என்ன?',o:['System Query Language','Structured Query Language','Sequential Query Logic','Simple Query Language'],a:1,e:'SQL - Structured Query Language. Relational databases manage செய்ய பயன்படும் standard language.'},
+{s:'db',d:'easy',q:'Primary Key என்பது என்ன?',o:['Duplicate values allowed','Table இல் ஒவ்வொரு row ஐ uniquely identify செய்யும் column','NULL values allowed','Any column'],a:1,e:'Primary Key table இல் ஒவ்வொரு record ஐ uniquely identify செய்யும். NULL இல்லாது, duplicate இல்லாது.'},
+{s:'db',d:'easy',q:'SQL இல் data select செய்யும் command?',o:['GET','FETCH','SELECT','RETRIEVE'],a:2,e:'SELECT command SQL இல் data retrieve செய்கிறது. Example: SELECT * FROM students WHERE age > 18;'},
+{s:'db',d:'medium',q:'Foreign Key என்பது என்ன?',o:['Unique key','மற்றொரு table இன் Primary Key ஐ reference செய்யும் column','Duplicate key','Index key'],a:1,e:'Foreign Key ஒரு table இல் மற்றொரு table இன் Primary Key ஐ reference செய்யும் column. Tables இடையே relationships establish செய்கிறது.'},
+{s:'db',d:'medium',q:'SQL JOIN எதற்கு பயன்படுகிறது?',o:['Data delete செய்ய','Multiple tables இல் இருந்து data combine செய்ய','Index create செய்ய','User manage செய்ய'],a:1,e:'JOIN multiple tables இல் இருந்து related data combine செய்கிறது. INNER JOIN, LEFT JOIN, RIGHT JOIN, FULL JOIN வகைகள் உள்ளன.'},
+{s:'db',d:'medium',q:'Normalization என்பது என்ன?',o:['Data backup செய்வது','Data redundancy குறைக்கும் process','Query optimize செய்வது','Index create செய்வது'],a:1,e:'Normalization database design process. Data redundancy குறைத்து, data integrity உறுதி செய்து, anomalies தவிர்க்கிறது. 1NF, 2NF, 3NF வடிவங்கள்.'},
+{s:'db',d:'medium',q:'INDEX database இல் எதற்கு பயன்படுகிறது?',o:['Data security க்கு','Query performance மேம்படுத்த','Data backup க்கு','User authentication க்கு'],a:1,e:'INDEX database query speed அதிகரிக்கிறது. Book index போல் data quickly locate செய்ய உதவுகிறது. Storage space அதிகம் தேவை.'},
+{s:'db',d:'hard',q:'ACID properties என்பது என்ன?',o:['Automatic, Complete, Isolated, Durable','Atomicity, Consistency, Isolation, Durability','Access, Control, Integrity, Data','None of above'],a:1,e:'ACID: Atomicity (all or nothing), Consistency (valid state), Isolation (concurrent transactions), Durability (committed data permanent). Transaction reliability உறுதி செய்கிறது.'},
+{s:'db',d:'hard',q:'NoSQL database எந்த நிறுவனம் உருவாக்கியது?',o:['Oracle','Microsoft','MongoDB நிறுவனம் பிரபலப்படுத்தியது','IBM'],a:2,e:'NoSQL structured query language இல்லாத database. MongoDB, Cassandra, Redis பிரபலமானவை. Flexible schemas, horizontal scaling வழங்குகின்றன.'},
+{s:'db',d:'hard',q:'MySQL இல் data backup செய்யும் command?',o:['BACKUP DATABASE','mysqldump','mysqlbackup','EXPORT DATABASE'],a:1,e:'mysqldump command MySQL database backup செய்கிறது. Example: mysqldump -u user -p database_name > backup.sql'},
+{s:'db',d:'medium',q:'SQL இல் DELETE மற்றும் TRUNCATE வேறுபாடு?',o:['வேறுபாடு இல்லை','DELETE WHERE clause allow செய்யும், TRUNCATE அனைத்தும் delete செய்யும்','TRUNCATE rollback possible','DELETE faster'],a:1,e:'DELETE specific rows delete செய்யும், WHERE clause support செய்யும், rollback possible. TRUNCATE அனைத்து rows delete செய்யும், faster, rollback generally not possible.'},
+
+// ===================== WEB & INTERNET (wb) =====================
+{s:'wb',d:'easy',q:'HTML என்பதன் விரிவாக்கம் என்ன?',o:['High Text Markup Language','HyperText Markup Language','Home Tool Markup Language','HyperText Management Language'],a:1,e:'HTML - HyperText Markup Language. Web pages உருவாக்க பயன்படும் standard markup language.'},
+{s:'wb',d:'easy',q:'URL என்பதன் விரிவாக்கம் என்ன?',o:['Uniform Resource Locator','Universal Resource Link','Unified Reference Locator','Universal Record Location'],a:0,e:'URL - Uniform Resource Locator. Internet இல் resources (web pages, files) இருக்கும் இடம் குறிக்கும் address. https://www.example.com போன்றது.'},
+{s:'wb',d:'easy',q:'www என்பதன் விரிவாக்கம் என்ன?',o:['World Wide Web','World Wire Web','Wide World Web','World Web Wire'],a:0,e:'www - World Wide Web. Tim Berners-Lee உருவாக்கிய internet-based information system. HTML documents hyperlinks மூலம் linked ஆனது.'},
+{s:'wb',d:'easy',q:'Browser என்பது என்ன?',o:['Search engine','Web pages access செய்யும் software','Email client','Download manager'],a:1,e:'Web Browser internet இல் web pages access, display செய்யும் software. Chrome, Firefox, Safari, Edge பிரபலமான browsers.'},
+{s:'wb',d:'medium',q:'CSS என்பது எதற்கு பயன்படுகிறது?',o:['Web page structure','Web page styling மற்றும் layout','Database connection','Server-side scripting'],a:1,e:'CSS - Cascading Style Sheets. HTML elements இன் appearance (colors, fonts, layout, spacing) define செய்கிறது.'},
+{s:'wb',d:'medium',q:'JavaScript எதற்கு பயன்படுகிறது?',o:['Database management','Web pages interactive ஆக்க','Server configuration','Network routing'],a:1,e:'JavaScript web pages இல் dynamic content, interactivity உருவாக்கிறது. Client-side scripting language. Node.js மூலம் server-side ஆகவும் பயன்படுகிறது.'},
+{s:'wb',d:'medium',q:'Cookie என்பது என்ன?',o:['Virus type','Browser இல் சேமிக்கப்படும் small data files','Server software','Network protocol'],a:1,e:'Cookies browser இல் website அனுப்பும் small text files. Login sessions, preferences, tracking க்கு பயன்படுகிறது.'},
+{s:'wb',d:'medium',q:'SEO என்பதன் விரிவாக்கம் என்ன?',o:['Search Engine Optimization','System Engine Output','Search Email Operation','Server Engine Output'],a:0,e:'SEO - Search Engine Optimization. Search engines இல் website higher rank பெற செய்யும் techniques மற்றும் practices.'},
+{s:'wb',d:'hard',q:'REST API என்பது என்ன?',o:['Database type','HTTP methods பயன்படுத்தும் web service architecture','Network protocol','Programming language'],a:1,e:'REST - Representational State Transfer. HTTP methods (GET, POST, PUT, DELETE) பயன்படுத்தும் web service architectural style. Stateless மற்றும் scalable.'},
+{s:'wb',d:'hard',q:'HTTP GET மற்றும் POST method வேறுபாடு?',o:['வேறுபாடு இல்லை','GET data URL இல் அனுப்பும், POST request body இல் அனுப்பும்','POST faster','GET secure'],a:1,e:'GET data URL query string இல் visible ஆக அனுப்பும். POST request body இல் அனுப்பும். POST more secure for sensitive data. GET cacheable, POST not.'},
+{s:'wb',d:'hard',q:'CORS என்பதன் விரிவாக்கம் என்ன?',o:['Cross Origin Resource Sharing','Computer Output Reference System','Content Output Resource Security','None of above'],a:0,e:'CORS - Cross-Origin Resource Sharing. Different domain இல் இருந்து resources request செய்ய browser security mechanism. Server CORS headers set செய்ய வேண்டும்.'},
+{s:'wb',d:'medium',q:'Responsive web design என்பது என்ன?',o:['Fast loading website','Different screen sizes க்கு adapt ஆகும் design','Dark mode design','Animation heavy design'],a:1,e:'Responsive design mobile, tablet, desktop போன்ற different screen sizes இல் properly display ஆகும் website design approach.'},
+
+// ===================== GOVERNMENT ICT (gv) =====================
+{s:'gv',d:'easy',q:'Sri Lanka இல் ICT Agency என்பது என்ன?',o:['ICTA','SLIDA','SLITEL','TRCSL'],a:0,e:'ICTA - Information and Communication Technology Agency of Sri Lanka. Sri Lanka அரசாங்கத்தின் ICT development நிறுவனம்.'},
+{s:'gv',d:'easy',q:'e-Government என்பது என்ன?',o:['Electronic gaming','Digital technology மூலம் government services வழங்குவது','Email system','Entertainment'],a:1,e:'e-Government digital technology பயன்படுத்தி government services, information, processes ஐ citizens, businesses க்கு திறமையாக வழங்குவது.'},
+{s:'gv',d:'medium',q:'Sri Lanka National Identity Card (NIC) number format?',o:['9 digits only','9 digits + V/X அல்லது 12 digits','8 digits','10 digits'],a:1,e:'பழைய NIC: 9 digits + V (male) or X (female). புதிய NIC: 12 digits (birth year 4 digits + sequence). 2016 முதல் 12 digit format.'},
+{s:'gv',d:'medium',q:'Government data security க்கு முக்கியமான ISO standard?',o:['ISO 9001','ISO 27001','ISO 14001','ISO 45001'],a:1,e:'ISO 27001 Information Security Management System (ISMS) standard. Government மற்றும் organizations sensitive data protect செய்ய implement செய்கின்றன.'},
+{s:'gv',d:'medium',q:'TVEC என்பது என்ன?',o:['Television Commission','Tertiary and Vocational Education Commission','Technical Verification Committee','Technology Evaluation Council'],a:1,e:'TVEC - Tertiary and Vocational Education Commission. Sri Lanka இல் technical மற்றும் vocational training institutes regulate செய்யும் commission. NVQ certificates issue செய்கிறது.'},
+{s:'gv',d:'medium',q:'NVQ Level 5 என்பது எந்த level?',o:['Basic level','Higher Technical level','Degree level','Doctoral level'],a:1,e:'NVQ Level 5 Higher Technical Certificate level. Sri Lanka Qualifications Framework இல் Diploma level க்கு சமம்.'},
+{s:'gv',d:'hard',q:'PDPA என்பது Sri Lanka இல் என்ன?',o:['Public Domain Protection Act','Personal Data Protection Act','Privacy Data Processing Agreement','Public Digital Platform Act'],a:1,e:'Personal Data Protection Act (PDPA) Sri Lanka இல் personal data protection regulate செய்யும் சட்டம். GDPR போன்ற international standards ஐ பின்பற்றுகிறது.'},
+{s:'gv',d:'medium',q:'Open Data என்பது என்ன?',o:['Private data','Freely accessible மற்றும் reusable data','Encrypted data','Classified data'],a:1,e:'Open Data யாரும் freely access, use, share செய்யக்கூடிய data. Government open data initiatives transparency மேம்படுத்துகின்றன.'},
+{s:'gv',d:'medium',q:'Digital Signature எதற்கு பயன்படுகிறது?',o:['Documents encrypt செய்ய','Digital documents authenticity verify செய்ய','Password reset செய்ய','File compress செய்ய'],a:1,e:'Digital Signature digital documents இன் authenticity மற்றும் integrity verify செய்கிறது. Electronic documents physically signed போல் legally valid.'},
+{s:'gv',d:'hard',q:'Government cloud (G-Cloud) இன் நன்மை என்ன?',o:['அதிக cost','Shared infrastructure, security, cost efficiency','Slow services','Less security'],a:1,e:'G-Cloud government agencies க்கு shared, secure cloud infrastructure வழங்குகிறது. Cost reduction, standardization, better security compliance வழங்குகிறது.'},
+{s:'gv',d:'easy',q:'Digital literacy என்பது என்ன?',o:['Computer literacy மட்டும்','Digital tools effectively மற்றும் safely பயன்படுத்தும் திறன்','Programming knowledge','Hardware repair'],a:1,e:'Digital literacy computers, internet, mobile devices, digital tools effectively, safely, responsibly பயன்படுத்தும் knowledge மற்றும் skills.'},
+
+// ===================== PRACTICAL (pr) =====================
+{s:'pr',d:'easy',q:'கணினி இயங்காவிட்டால் முதலில் என்ன சரிபார்க்க வேண்டும்?',o:['Software reinstall','Power cable connections','Monitor','Internet'],a:1,e:'Power cable, power switch, UPS connection சரிபார்க்கவும். Basic hardware checks முதலில் செய்யவும். Systematic troubleshooting approach பின்பற்றவும்.'},
+{s:'pr',d:'easy',q:'Printer print செய்யாவிட்டால் முதலில்?',o:['Printer replace','Cable connection மற்றும் power சரிபார்க்கவும்','Windows reinstall','RAM check'],a:1,e:'Power on/off, USB/network cable, printer status light சரிபார்க்கவும். Print queue clear செய்யவும். Driver reinstall செய்யலாம்.'},
+{s:'pr',d:'medium',q:'IP address conflict error வந்தால் என்ன செய்வீர்கள்?',o:['Restart Computer','DHCP renew அல்லது static IP மாற்றவும்','Monitor மாற்றவும்','RAM add செய்யவும்'],a:1,e:'ipconfig /release மற்றும் /renew (Windows) command பயன்படுத்தவும். அல்லது network adapter properties இல் IP மாற்றவும். DHCP server check செய்யவும்.'},
+{s:'pr',d:'medium',q:'கணினி மிகவும் மெதுவாக இயங்கினால்?',o:['Restart மட்டும் செய்யவும்','Task Manager check, disk cleanup, malware scan, RAM check செய்யவும்','Monitor மாற்றவும்','Internet disconnect செய்யவும்'],a:1,e:'Task Manager CPU/RAM usage check, disk cleanup, malware scan, startup programs manage, RAM upgrade consider செய்யவும்.'},
+{s:'pr',d:'medium',q:'Network shared folder access இல்லாவிட்டால்?',o:['Computer format','Permissions, firewall, network connectivity check','Monitor மாற்றவும்','RAM add'],a:1,e:'Share permissions, NTFS permissions, Windows Firewall, network connectivity, workgroup/domain settings சரிபார்க்கவும்.'},
+{s:'pr',d:'hard',q:'Server room temperature ideal range என்ன?',o:['10-15°C','18-27°C','30-35°C','5-10°C'],a:1,e:'ASHRAE guidelines: server room temperature 18-27°C (64-80°F), humidity 40-60% relative humidity. Proper cooling systems, hot/cold aisle containment பயன்படுத்தவும்.'},
+{s:'pr',d:'hard',q:'Disaster Recovery Plan (DRP) முக்கிய element என்ன?',o:['Speed test','RTO மற்றும் RPO define செய்வது','Gaming setup','Email configuration'],a:1,e:'RTO (Recovery Time Objective) - எவ்வளவு விரைவில் restore செய்ய வேண்டும். RPO (Recovery Point Objective) - எவ்வளவு data loss acceptable. DRP இன் core concepts.'},
+{s:'pr',d:'medium',q:'Cable crimping tool எதற்கு பயன்படுகிறது?',o:['Cable cutting மட்டும்','RJ45 connector network cable கடிக்க','Fiber optic cable install','Wireless antenna attach'],a:1,e:'Crimping tool RJ45 (Ethernet) connectors UTP cable இல் attach செய்ய பயன்படுகிறது. T568A அல்லது T568B wiring standard பின்பற்றவும்.'},
+{s:'pr',d:'hard',q:'RAID 1 என்பது என்ன?',o:['Striping','Mirroring','Striping with parity','Spanning'],a:1,e:'RAID 1 Mirroring. Data இரண்டு drives இல் simultaneously write செய்யப்படும். ஒரு drive fail ஆனாலும் data intact. Performance gain இல்லை, storage efficiency 50%.'},
+{s:'pr',d:'medium',q:'Clean installation vs Upgrade installation வேறுபாடு?',o:['வேறுபாடு இல்லை','Clean install அனைத்தையும் erase செய்யும், Upgrade existing data preserve செய்யும்','Upgrade faster','Clean install safer'],a:1,e:'Clean installation hard drive format செய்து fresh OS install. Upgrade existing OS மேல் install. Clean install better performance. Upgrade existing settings, apps preserve செய்யும்.'},
+{s:'pr',d:'easy',q:'கணினியில் virus இருப்பதன் அறிகுறி?',o:['Fast performance','Slow performance, unexpected popups, programs crash','Better battery life','Faster internet'],a:1,e:'Virus signs: slow performance, frequent crashes, unexpected popups, programs not opening, high CPU/RAM usage, unusual network activity, files missing.'},
+{s:'pr',d:'hard',q:'Active Directory என்பது என்ன?',o:['File storage system','Microsoft directory service for network management','Email service','Firewall product'],a:1,e:'Active Directory Microsoft Windows Server directory service. Users, computers, groups, policies manage செய்கிறது. Domain environment இல் centralized authentication வழங்குகிறது.'},
+{s:'pr',d:'medium',q:'Ethernet cable maximum length (Cat5e/Cat6)?',o:['50 meters','100 meters','200 meters','500 meters'],a:1,e:'Ethernet (Cat5e, Cat6) maximum segment length 100 meters. இதற்கு மேல் signal attenuation ஏற்படும். Switch அல்லது repeater பயன்படுத்தவும்.'}
+];
+
+const COLORS = {hw:'#FF6B6B',sw:'#4ECDC4',nw:'#45B7D1',cy:'#96CEB4',cl:'#DDA0DD',db:'#F0A500',wb:'#87CEEB',gv:'#98FB98',pr:'#FFB347'};
+
+let state = {
+  screen:'home',
+  selectedSubjects: new Set(SUBJECTS.map(s=>s.id)),
+  settings:{count:10,diff:'all',timer:30},
+  quiz:[],
+  current:0,
+  answered:false,
+  selectedOption:-1,
+  score:0,
+  correct:0,
+  wrong:0,
+  skipped:0,
+  timerInterval:null,
+  timeLeft:30,
+  subjectScores:{},
+  history:{total:0,correct:0}
+};
+
+function init(){
+  renderSubjects();
+  updateOverallStats();
+}
+
+function renderSubjects(){
+  const grid = document.getElementById('subject-grid');
+  grid.innerHTML = SUBJECTS.map(s=>{
+    const count = ALL_QUESTIONS.filter(q=>q.s===s.id).length;
+    const isSelected = state.selectedSubjects.has(s.id);
+    return `<div class="subj-card ${isSelected?'selected':''}" data-id="${s.id}" data-color="${s.color}" onclick="toggleSubject('${s.id}')">
+      <div class="subj-check">✓</div>
+      <div class="subj-icon">${s.icon}</div>
+      <div class="subj-name">${s.name}</div>
+      <div class="subj-count">${count} கேள்விகள்</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleSubject(id){
+  if(state.selectedSubjects.has(id)){
+    if(state.selectedSubjects.size > 1) state.selectedSubjects.delete(id);
+  } else {
+    state.selectedSubjects.add(id);
+  }
+  renderSubjects();
+}
+
+document.querySelectorAll('.opt-btn').forEach(btn=>{
+  btn.addEventListener('click',function(){
+    const opt = this.dataset.opt;
+    const val = this.dataset.val;
+    document.querySelectorAll(`[data-opt="${opt}"]`).forEach(b=>b.classList.remove('active'));
+    this.classList.add('active');
+    if(opt==='count') state.settings.count = val==='all'?9999:parseInt(val);
+    if(opt==='diff') state.settings.diff = val;
+    if(opt==='timer') state.settings.timer = parseInt(val);
+  });
+});
+
+function startQuiz(){
+  let pool = ALL_QUESTIONS.filter(q=>state.selectedSubjects.has(q.s));
+  if(state.settings.diff!=='all') pool = pool.filter(q=>q.d===state.settings.diff);
+  if(pool.length===0){alert('கேள்விகள் இல்லை! வேறு options தேர்ந்தெடுக்கவும்.');return;}
+  pool = shuffle(pool).slice(0,Math.min(state.settings.count,pool.length));
+  state.quiz = pool;
+  state.current = 0;
+  state.score = 0;
+  state.correct = 0;
+  state.wrong = 0;
+  state.skipped = 0;
+  state.subjectScores = {};
+  SUBJECTS.forEach(s=>{state.subjectScores[s.id]={correct:0,total:0}});
+  showScreen('quiz');
+  loadQuestion();
+}
+
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+function loadQuestion(){
+  const q = state.quiz[state.current];
+  state.answered = false;
+  state.selectedOption = -1;
+  
+  const pct = ((state.current)/state.quiz.length)*100;
+  document.getElementById('q-progress').style.width = pct+'%';
+  document.getElementById('q-num').textContent = `${state.current+1}/${state.quiz.length}`;
+  
+  const subj = SUBJECTS.find(s=>s.id===q.s);
+  document.getElementById('q-subject-badge').textContent = subj?`${subj.icon} ${subj.name}`:'';
+  document.getElementById('q-badge').textContent = q.d==='easy'?'⭐ எளிதான':q.d==='medium'?'⭐⭐ நடுத்தரம்':'⭐⭐⭐ கடினமான';
+  document.getElementById('q-text').textContent = q.q;
+  
+  const opts = document.getElementById('options-list');
+  const letters = ['A','B','C','D'];
+  opts.innerHTML = q.o.map((o,i)=>`
+    <div class="opt-item" onclick="selectOption(${i})">
+      <div class="opt-letter">${letters[i]}</div>
+      <div class="opt-text">${o}</div>
+    </div>`).join('');
+  
+  document.getElementById('explanation').classList.remove('show');
+  document.getElementById('btn-next').classList.remove('show');
+  
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(state.timerInterval);
+  if(state.settings.timer===0){document.getElementById('timer-display').textContent='';return;}
+  state.timeLeft = state.settings.timer;
+  updateTimerDisplay();
+  state.timerInterval = setInterval(()=>{
+    state.timeLeft--;
+    updateTimerDisplay();
+    if(state.timeLeft<=0){clearInterval(state.timerInterval);if(!state.answered)timeUp();}
+  },1000);
+}
+
+function updateTimerDisplay(){
+  const el = document.getElementById('timer-display');
+  if(state.settings.timer===0){el.textContent='';return;}
+  el.textContent = `⏱ ${state.timeLeft}`;
+  el.className = 'timer-text' + (state.timeLeft<=5?' urgent':'');
+}
+
+function timeUp(){
+  if(!state.answered){
+    state.answered = true;
+    const q = state.quiz[state.current];
+    showAnswer(q,-1);
+    state.skipped++;
+  }
+}
+
+function selectOption(i){
+  if(state.answered) return;
+  clearInterval(state.timerInterval);
+  state.answered = true;
+  state.selectedOption = i;
+  const q = state.quiz[state.current];
+  
+  if(state.subjectScores[q.s]) state.subjectScores[q.s].total++;
+  
+  if(i===q.a){
+    state.correct++;
+    if(state.subjectScores[q.s]) state.subjectScores[q.s].correct++;
+  } else {
+    state.wrong++;
+  }
+  
+  showAnswer(q,i);
+}
+
+function showAnswer(q,selected){
+  const items = document.querySelectorAll('.opt-item');
+  items.forEach((item,i)=>{
+    if(i===q.a) item.classList.add('correct');
+    else if(i===selected && i!==q.a) item.classList.add('wrong');
+    else if(i===selected) item.classList.add('selected');
+  });
+  
+  document.getElementById('expl-text').textContent = q.e;
+  document.getElementById('explanation').classList.add('show');
+  document.getElementById('btn-next').classList.add('show');
+  document.getElementById('btn-next').textContent = state.current<state.quiz.length-1?'அடுத்து →':'முடிவுகள் →';
+}
+
+function skipQuestion(){
+  if(state.answered) return;
+  clearInterval(state.timerInterval);
+  state.answered = true;
+  state.skipped++;
+  const q = state.quiz[state.current];
+  if(state.subjectScores[q.s]) state.subjectScores[q.s].total++;
+  showAnswer(q,-1);
+}
+
+function nextQuestion(){
+  state.current++;
+  if(state.current>=state.quiz.length){showResults();return;}
+  loadQuestion();
+}
+
+function showResults(){
+  clearInterval(state.timerInterval);
+  const total = state.quiz.length;
+  const pct = Math.round((state.correct/total)*100);
+  
+  state.history.total += total;
+  state.history.correct += state.correct;
+  updateOverallStats();
+  
+  document.getElementById('result-pct').textContent = pct+'%';
+  
+  const circle = document.getElementById('result-circle');
+  let color = pct>=75?'var(--accent3)':pct>=50?'var(--accent4)':'var(--accent2)';
+  circle.style.borderColor = color;
+  document.getElementById('result-pct').style.color = color;
+  
+  let grade,msg;
+  if(pct>=90){grade='🏆 சிறப்பானது!';msg='அருமை! தேர்வுக்கு நீங்கள் தயார்!';}
+  else if(pct>=75){grade='✅ நல்லது!';msg='நல்ல முயற்சி! இன்னும் சிறிது பயிற்சி செய்யுங்கள்.';}
+  else if(pct>=50){grade='📚 முயற்சிக்கவும்';msg='கொஞ்சம் கடினமாக படிக்க வேண்டும்.';}
+  else{grade='💪 மீண்டும் முயற்சி';msg='நிறைய படிக்க வேண்டும். தொடர்ந்து முயற்சியுங்கள்!';}
+  
+  document.getElementById('result-grade').textContent = grade;
+  document.getElementById('result-msg').textContent = msg;
+  document.getElementById('rb-correct').textContent = state.correct;
+  document.getElementById('rb-wrong').textContent = state.wrong;
+  document.getElementById('rb-skip').textContent = state.skipped;
+  
+  const sr = document.getElementById('subject-results');
+  const relevantSubjects = SUBJECTS.filter(s=>state.subjectScores[s.id]&&state.subjectScores[s.id].total>0);
+  sr.innerHTML = '<div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:8px">பாட வாரியான முடிவுகள்</div>'+
+  relevantSubjects.map(s=>{
+    const sc = state.subjectScores[s.id];
+    const p = sc.total>0?Math.round((sc.correct/sc.total)*100):0;
+    return `<div class="sr-row">
+      <div class="sr-name">${s.icon} ${s.name}</div>
+      <div class="sr-bar-wrap"><div class="sr-bar-fill" style="width:${p}%;background:${COLORS[s.id]||'var(--accent)'}"></div></div>
+      <div class="sr-score">${sc.correct}/${sc.total}</div>
+    </div>`;
+  }).join('');
+  
+  showScreen('result');
+}
+
+function updateOverallStats(){
+  if(state.history.total>0){
+    document.getElementById('overall-stats').style.display='flex';
+    document.getElementById('os-total').textContent = state.history.total;
+    document.getElementById('os-correct').textContent = state.history.correct;
+    document.getElementById('os-pct').textContent = Math.round((state.history.correct/state.history.total)*100)+'%';
+  }
+}
+
+function restartQuiz(){startQuiz();}
+function goHome(){clearInterval(state.timerInterval);showScreen('home');}
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+}
+
+init();
+</script>
+</body>
+</html>
